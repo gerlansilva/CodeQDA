@@ -57,7 +57,7 @@ async function importProject(file) {
     // novos identificadores de documento para não dividir arquivos com o projeto de origem
     let s = JSON.stringify(p);
     for (const [a, b] of Object.entries(map)) s = s.split(`"${a}"`).join(`"${b}"`).split(`:${a}"`).join(`:${b}"`);
-    const np = JSON.parse(s); await put('projects', np.id, np); setProject(np);
+    const np = JSON.parse(s); await put('projects', np.id, np); setProject(np); closeHome();
     toast('Projeto aberto');
   } catch (e) { console.error(e); toast('Este arquivo não é uma cópia de projeto do CodeQDA.', 8000); }
 }
@@ -117,20 +117,14 @@ async function projectMenu(x, y) {
   await saveChain;
   const list = (await allProjects()).sort((a, b) => b.updated - a.updated);
   openMenu(x, y, [
+    ['Tela inicial', showHome],
+    '-',
     ...list.map(p => [(p.id === P.id ? '● ' : '') + p.name, () => setProject(p)]),
     '-',
     ['Novo projeto', async () => { const n = (await ask('Nome do projeto'))?.trim(); if (n) { const p = newProject(n); await put('projects', p.id, p); setProject(p); } }],
     ['Renomear projeto', async () => { const n = (await ask('Nome do projeto', P.name))?.trim(); if (n) { P.name = n; persist(); refresh(); } }],
     ['Abrir cópia de projeto…', () => $('#fileProj').click()],
-    ['Excluir projeto', async () => {
-      if (!await sure('Excluir projeto', `“${P.name}”, com documentos, códigos e notas, será apagado deste navegador. Não dá para desfazer.`, 'Excluir')) return;
-      const id = P.id;
-      for (const d of P.docs) { await del('files', d.id); await del('text', d.id); }
-      await saveChain; await del('projects', id);
-      const rest = (await allProjects()).filter(p => p.id !== id);
-      const p = rest[0] || newProject('Meu projeto'); if (!rest[0]) await put('projects', p.id, p);
-      setProject(p);
-    }, true],
+    ['Excluir projeto', () => deleteProject(P.id), true],
   ]);
 }
 function setProject(p) {
@@ -240,12 +234,12 @@ async function start() {
   $('#palette').oncontextmenu = e => { if (e.defaultPrevented) return; e.preventDefault(); openMenu(e.clientX, e.clientY, [['Novo código', () => newCode()], ['Livro de códigos (planilha CSV)', () => saveFile(safeName(P.name) + ' - livro de códigos.csv', codebook(), 'text/csv')]]); };
   $('#docbar').oncontextmenu = e => { if (e.defaultPrevented) return; e.preventDefault(); openMenu(e.clientX, e.clientY, [['Importar documento', () => $('#fileDoc').click()]]); };
   // Delete apaga o código escolhido na lista (Ctrl+Z desfaz)
-  addEventListener('keydown', e => { if (e.key === 'Delete' && S.mode === 'doc' && S.picked.size && $('#menu').hidden && !e.target.closest('input,textarea,.back')) { e.preventDefault(); removeMany('code', [...S.picked]); } });
+  addEventListener('keydown', e => { if (!homeOpen() && e.key === 'Delete' && S.mode === 'doc' && S.picked.size && $('#menu').hidden && !e.target.closest('input,textarea,.back')) { e.preventDefault(); removeMany('code', [...S.picked]); } });
   buildSelbar(); selOff();
   $('#fileDoc').onchange = e => { const f = [...e.target.files]; e.target.value = ''; importFiles(f); };
   $('#fileProj').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importProject(f); };
   addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
-  addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); importFiles([...e.dataTransfer.files]); } });
+  addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); const f = [...e.dataTransfer.files]; if (!homeOpen()) importFiles(f); else if (/\.json$/i.test(f[0].name)) importProject(f[0]); } });
   document.addEventListener('pointerdown', e => {
     if (!e.target.closest('#menu')) closeMenu();
     if (!e.target.closest('.ghost, #selbar, #menu, #drawer')) { selOff(); if (!e.target.closest('.back, .knob')) dropAreas(); }
@@ -274,6 +268,7 @@ async function start() {
     ]);
   });
   addEventListener('keydown', e => {
+    if (homeOpen()) { if (e.key === 'Escape') closeMenu(); return; }
     const typing = /INPUT|TEXTAREA/.test(e.target.tagName);
     if (e.key === 'Escape') { closeMenu(); selOff(); dropAreas(); }
     // atalhos de uma letra com o texto (ou a área) selecionado
@@ -293,9 +288,9 @@ async function start() {
   navigator.storage?.persist?.().catch(() => {});
   const list = await allProjects();
   let last; try { last = localStorage.getItem('codeqda.last'); } catch (e) {}
-  let p = list.find(p => p.id === last) || list.sort((a, b) => b.updated - a.updated)[0];
-  if (!p) { p = newProject('Meu projeto'); await put('projects', p.id, p); }
-  setProject(p);
+  const p = list.find(p => p.id === last) || list.sort((a, b) => b.updated - a.updated)[0];
+  setProject(p || newProject('Meu projeto'));
+  await showHome();
   if (!dbh) warnStorage();
   window.__ready = true;
 }

@@ -141,6 +141,7 @@ function groupCodes(preset = []) {
 /* itens: [rótulo, função, perigo, atalho, desligado] */
 const MENUS = {
   Projeto: () => [
+    ['Tela inicial', showHome],
     ['Projetos…', (x, y) => projectMenu(x, y)],
     ['Gerenciador', () => go('manage')],
     ['Matriz códigos × documentos', () => { MG.matrix = true; go('manage'); }],
