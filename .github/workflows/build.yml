@@ -1,0 +1,43 @@
+name: Instaladores (Mac e Windows)
+
+on:
+  push:
+    branches: [main, app-desktop]
+    paths: ['app/**', 'src-tauri/**', 'package.json', '.github/workflows/build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin
+          - os: windows-latest
+            rust-targets: ''
+            args: ''
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+      - run: npm install
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: CodeQDA __VERSION__
+          releaseBody: |
+            **Mac:** baixe o arquivo `.dmg`. **Windows:** baixe o arquivo `setup.exe`.
+          releaseDraft: true
+          args: ${{ matrix.args }}
