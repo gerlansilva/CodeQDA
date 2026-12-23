@@ -1,6 +1,7 @@
 [package]
 name = "codeqda"
 version = "0.1.0"
+license = "PolyForm-Noncommercial-1.0.0"
 description = "Análise qualitativa interpretativa"
 authors = ["Gerlan Silva da Silva"]
 edition = "2021"

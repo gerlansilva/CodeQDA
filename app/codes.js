@@ -34,9 +34,22 @@ async function renameCode(id) {
 function mergeCodes(from, into) {
   if (descendants(from).includes(into)) code(into).parent = code(from).parent;
   for (const l of P.links) if (l.code === from) l.code = into;
+  for (const l of P.links) if (l.code === into && l.contra) for (const m of P.links) if (m.quote === l.quote && m.code === into) m.contra = l.contra;
   P.links = P.links.filter((l, i) => P.links.findIndex(m => m.quote === l.quote && m.code === l.code) === i);
   for (const c of P.codes) if (c.parent === from) c.parent = into;
+  // o comentário do código absorvido entra no campo de comentário do que fica
+  const kept = memosOf('code', into)[0], gone = memosOf('code', from)[0];
+  if (kept && gone) {
+    kept.text = [kept.text, gone.text && `De “${code(from).name}”: ${gone.text}`].filter(Boolean).join('\n\n');
+    kept.title ||= gone.title;
+    P.memos = P.memos.filter(m => m !== gone);
+    for (const n of P.nets) {
+      if (n.items.some(i => i.id === kept.id)) n.items = n.items.filter(i => i.id !== gone.id);
+      else for (const i of n.items) if (i.id === gone.id) i.id = kept.id;
+    }
+  }
   for (const m of P.memos) if (m.target?.type === 'code' && m.target.id === from) m.target.id = into;
+  for (const g of P.groups) if (g.codes.includes(from)) g.codes = [...new Set(g.codes.map(c => c === from ? into : c))];
   for (const r of P.relations) { if (r.from === from) r.from = into; if (r.to === from) r.to = into; }
   P.relations = P.relations.filter(r => r.from !== r.to);
   const a = code(from), b = code(into);
@@ -84,6 +97,7 @@ function deleteCode(id) {
   P.links = P.links.filter(l => l.code !== id);
   P.relations = P.relations.filter(r => r.from !== id && r.to !== id);
   P.codes = P.codes.filter(x => x.id !== id);
+  for (const g of P.groups) g.codes = g.codes.filter(c => c !== id);
   for (const m of P.memos) if (m.target?.type === 'code' && m.target.id === id) m.target = null;
   dropFromNets('code', id); S.picked.delete(id);
   if (S.drawer?.kind === 'code' && S.drawer.id === id) S.drawer = null;
@@ -156,6 +170,7 @@ function codeMenu(x, y, id) {
     ['Definição…', () => defineCode(id)],
     ['Comentar', () => memoFor('code', id)],
     ['Cor', (x, y) => colorMenu(x, y, id)],
+    ['Grupos…', (x, y) => groupPicker(x, y, [id])],
     ['Novo subcódigo', () => newCode(id)],
     ['Renomear', () => renameCode(id)],
     ['Mover para dentro de…', (x, y) => picker(x, y, { placeholder: 'código principal', options: [{ label: '(nenhum)', value: null }, ...codeOptions(descendants(id))], onPick: p => { code(id).parent = p; commit(); } })],
@@ -198,8 +213,10 @@ function renderSide() {
     drag(li, 'doc', d.id); dl.append(li);
   }
   const cl = $('#codeList'); cl.innerHTML = '';
+  const group = byId(P.groups, S.group);
+  // dentro de um grupo não há hierarquia: só os códigos que pertencem a ele
   const walk = (parent, depth) => {
-    for (const c of P.codes.filter(c => c.parent === parent).sort((a, b) => a.name.localeCompare(b.name, 'pt'))) {
+    for (const c of P.codes.filter(c => group ? group.codes.includes(c.id) : c.parent === parent).sort((a, b) => a.name.localeCompare(b.name, 'pt'))) {
       const li = row(`<span class="dot" style="background:${c.color}"></span><span class="t" title="${esc(c.name)}">${esc(c.name)}</span><span class="c">${quotesOfCode(c.id).length || ''}</span>`,
         e => {
           const sel = readSelection();   // com texto selecionado, um clique no código já codifica
@@ -212,12 +229,61 @@ function renderSide() {
       li.onmousedown = e => { if (!getSelection().isCollapsed) e.preventDefault(); };
       li.style.paddingLeft = 8 + depth * 18 + 'px';
       if (S.picked.has(c.id)) li.classList.add('on');
-      drag(li, 'code', c.id); codeTarget(li, c.id); cl.append(li); walk(c.id, depth + 1);
+      drag(li, 'code', c.id); codeTarget(li, c.id); cl.append(li); if (!group) walk(c.id, depth + 1);
     }
   };
   walk(null, 0);
   if (!P.codes.length) cl.innerHTML = '<li class="empty">Selecione um texto e codifique.</li>';
+  renderGroups();
   renderNavigator();
+}
+/* ---------- grupos: conjuntos de códigos, sem hierarquia ---------- */
+function toggleInGroup(gid, ids) {
+  const g = byId(P.groups, gid), all = ids.every(i => g.codes.includes(i));
+  g.codes = all ? g.codes.filter(i => !ids.includes(i)) : [...new Set([...g.codes, ...ids])];
+  commit();
+  toast(`${ids.length > 1 ? ids.length + ' códigos' : '“' + short(code(ids[0]).name, 30) + '”'} ${all ? 'fora do' : 'no'} grupo “${short(g.name, 30)}”`);
+}
+function newGroup(name, ids = []) {
+  name = name?.trim();
+  if (!name) return;
+  let g = P.groups.find(g => fold(g.name) === fold(name));
+  if (!g) P.groups.push(g = { id: uid(), name, codes: [] });
+  g.codes = [...new Set([...g.codes, ...ids])];
+  commit();
+}
+function groupPicker(x, y, ids) {
+  picker(x, y, {
+    placeholder: 'grupo (novo ou existente)',
+    options: P.groups.map(g => ({ label: (ids.every(i => g.codes.includes(i)) ? '✓ ' : '') + g.name, value: g.id })),
+    onPick: g => toggleInGroup(g, ids), onNew: n => newGroup(n, ids),
+  });
+}
+function groupMenu(x, y, id) {
+  const g = byId(P.groups, id);
+  openMenu(x, y, [
+    ['Criar mapa com os códigos', () => g.codes.length ? createNet({ title: g.name, items: g.codes.map(c => ({ type: 'code', id: c })) }) : toast('O grupo está vazio.')],
+    ['Renomear', async () => { const n = (await ask('Renomear grupo', g.name))?.trim(); if (n) { g.name = n; commit(); } }],
+    '-', ['Excluir grupo', () => { P.groups = P.groups.filter(o => o !== g); if (S.group === id) S.group = null; commit(); toast('Grupo excluído; os códigos continuam.'); }, true],
+  ]);
+}
+function renderGroups() {
+  const ul = $('#groupList'); ul.innerHTML = '';
+  ul.closest('section').hidden = !P.groups.length;
+  for (const g of [...P.groups].sort((a, b) => a.name.localeCompare(b.name, 'pt'))) {
+    const li = row(`${icon('category')}<span class="t" title="${esc(g.name)}">${esc(g.name)}</span><span class="c">${g.codes.length || ''}</span>`,
+      () => { S.group = S.group === g.id ? null : g.id; renderSide(); }, (x, y) => groupMenu(x, y, g.id));
+    if (S.group === g.id) li.classList.add('on');
+    li.addEventListener('dragover', e => { if (dragCode(e)) { e.preventDefault(); e.stopPropagation(); li.classList.add('into'); } });
+    li.addEventListener('dragleave', e => { if (!li.contains(e.relatedTarget)) li.classList.remove('into'); });
+    li.addEventListener('drop', e => {
+      const c = dragCode(e);
+      if (!c) return;
+      e.preventDefault(); e.stopPropagation(); endDrag();
+      if (!g.codes.includes(c.id)) toggleInGroup(g.id, [c.id]);
+    });
+    ul.append(li);
+  }
 }
 function drag(el, type, id) {
   el.draggable = true;

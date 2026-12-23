@@ -170,7 +170,7 @@ const TABLES = {
     cols: [['Nome', d => baseName(d.name)], ['Citado como', d => refName(d) === baseName(d.name) ? '—' : refName(d)], ['Grupo', d => d.meta?.group || ''], ['Tipo', d => d.type.toUpperCase()], ['Trechos', d => P.quotes.filter(q => q.doc === d.id).length], ['Códigos', d => uniq(P.quotes.filter(q => q.doc === d.id).flatMap(q => codesOf(q.id))).length]],
     open: d => { S.doc = d.id; S.rendered = null; go('doc'); }, menu: (x, y, d) => docMenu(x, y, d.id) },
   codes: { label: 'Códigos', type: 'code', rows: () => [...P.codes].sort((a, b) => codePath(a).localeCompare(codePath(b), 'pt')),
-    cols: [['Código', c => codePath(c), c => `<button class="color" title="Trocar a cor"><span class="dot" style="background:${c.color}"></span></button>${esc(codePath(c))}`], ['Trechos', c => quotesOfCode(c.id).length], ['Documentos', c => uniq(quotesOfCode(c.id).map(q => q.doc)).length], ['Relações', c => P.relations.filter(r => r.from === c.id || r.to === c.id).length], ['Definição', c => c.def || '']],
+    cols: [['Código', c => codePath(c), c => `<button class="color" title="Trocar a cor"><span class="dot" style="background:${c.color}"></span></button>${esc(codePath(c))}`], ['Grupos', c => P.groups.filter(g => g.codes.includes(c.id)).map(g => g.name).join(', ')], ['Trechos', c => quotesOfCode(c.id).length], ['Documentos', c => uniq(quotesOfCode(c.id).map(q => q.doc)).length], ['Relações', c => P.relations.filter(r => r.from === c.id || r.to === c.id).length], ['Definição', c => c.def || '']],
     open: c => showDrawer({ kind: 'code', id: c.id }), menu: (x, y, c) => codeMenu(x, y, c.id) },
   quotes: { label: 'Trechos', type: 'quote', rows: () => [...P.quotes].sort(orderQ),
     cols: [['Nº', q => qid(q)], ['Trecho', q => (q.title ? q.title + ' — ' : '') + (q.area ? '[imagem] ' + q.text : q.text)], ['Códigos', q => codesOf(q.id).map(c => c.name).join(', '), q => chips(codesOf(q.id))], ['Documento', q => baseName(doc(q.doc).name)], ['Página', q => q.start.p + 1]],
@@ -241,6 +241,7 @@ function renderManage() {
   act('net', 'Criar mapa', () => createNet({ items: picked.map(id => ({ type: t.type, id })) }));
   if (MG.tab === 'quotes') act('tag', 'Codificar', (x, y) => picker(x, y, { options: codeOptions(), placeholder: 'código', onPick: c => { picked.forEach(q => applyCode(q, c)); commit(); }, onNew: n => { const c = addCode(n).id; picked.forEach(q => applyCode(q, c)); commit(); } }));
   if (MG.tab === 'codes') act('category', 'Categoria', () => groupCodes(picked));
+  if (MG.tab === 'codes') act('category', 'Grupo', (x, y) => groupPicker(x, y, picked));
   if (MG.tab === 'codes') act('merge', 'Juntar', (x, y) => picker(x, y, { placeholder: 'juntar tudo em', options: codeOptions().filter(o => MG.sel.has(o.value)), onPick: into => { S.batch = true; picked.filter(id => id !== into).forEach(id => code(id) && mergeCodes(id, into)); S.batch = false; MG.sel.clear(); commit(); } }), 2);
   act('export', 'Planilha', () => {
     const list = picked.length ? rows.filter(r => MG.sel.has(r.id)) : rows;

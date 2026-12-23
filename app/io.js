@@ -91,10 +91,10 @@ function quotesCSV() {
 /** Livro de códigos: o quadro que o artigo costuma pedir. */
 function codebook() {
   const cell = v => { let s = String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const rows = [['codigo', 'definicao', 'trechos', 'documentos', 'exemplo']];
+  const rows = [['codigo', 'definicao', 'trechos', 'documentos', 'exemplo', 'grupos']];
   for (const c of [...P.codes].sort((a, b) => codePath(a).localeCompare(codePath(b), 'pt'))) {
     const qs = quotesOfCode(c.id), ex = qs.find(q => !q.area);
-    rows.push([codePath(c), c.def || '', qs.length, new Set(qs.map(q => q.doc)).size, ex ? cite(ex) : '']);
+    rows.push([codePath(c), c.def || '', qs.length, new Set(qs.map(q => q.doc)).size, ex ? cite(ex) : '', P.groups.filter(g => g.codes.includes(c.id)).map(g => g.name).join(', ')]);
   }
   return '\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n');
 }
@@ -128,7 +128,7 @@ async function projectMenu(x, y) {
   ]);
 }
 function setProject(p) {
-  P = p; P.view ||= {};
+  P = p; P.view ||= {}; P.groups ||= []; S.group = null;
   Object.assign(S, { doc: P.docs[0]?.id || null, net: null, mode: 'doc', drawer: null, rendered: null, flash: null, text: null, filter: '' });
   savedId = P.id; savedRev = P.rev;
   S.picked.clear(); undoStack = []; redoStack = []; lastSnap = snap();

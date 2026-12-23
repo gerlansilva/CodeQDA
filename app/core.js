@@ -52,7 +52,7 @@ function warnStorage() {
 }
 
 const newProject = name => ({ id: uid(), name, created: Date.now(), updated: Date.now(), rev: 0,
-  docs: [], quotes: [], codes: [], links: [], memos: [], relations: [], nets: [], view: {} });
+  docs: [], quotes: [], codes: [], links: [], memos: [], relations: [], nets: [], groups: [], view: {} });
 
 let saveChain = Promise.resolve(), savedRev = 0, savedId = null;
 function persist() {
@@ -65,7 +65,7 @@ function persist() {
   });
   try { localStorage.setItem('codeqda.last', P.id); } catch (e) {}
 }
-const snap = () => JSON.stringify([P.docs, P.quotes, P.codes, P.links, P.memos, P.relations, P.nets]);
+const snap = () => JSON.stringify([P.docs, P.quotes, P.codes, P.links, P.memos, P.relations, P.nets, P.groups]);
 /** Registra uma mudança: guarda o estado anterior para desfazer, salva e redesenha. */
 function commit(redraw = true) {
   if (S.batch) return;
@@ -74,7 +74,7 @@ function commit(redraw = true) {
   if (redraw) refresh();
 }
 function restore(json) {
-  [P.docs, P.quotes, P.codes, P.links, P.memos, P.relations, P.nets] = JSON.parse(json);
+  [P.docs, P.quotes, P.codes, P.links, P.memos, P.relations, P.nets, P.groups] = JSON.parse(json);
   lastSnap = json; persist();
   if (S.doc && !P.docs.some(d => d.id === S.doc)) S.doc = P.docs[0]?.id || null;
   if (S.net && !P.nets.some(n => n.id === S.net)) S.net = null;

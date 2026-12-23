@@ -720,7 +720,7 @@ button.primary:hover,#menu button.primary:hover,.primary:hover{background:#62206
 #viewer .page.textdoc,#viewer .page.textdoc .tl{cursor:auto}
 #zoom{margin-left:auto}
 /* arrastar um código para dentro de outro */
-#codeList .row.into{background:#efe3f3;box-shadow:inset 0 0 0 1.5px #7a2e8e}
+#codeList .row.into,#groupList .row.into{background:#efe3f3;box-shadow:inset 0 0 0 1.5px #7a2e8e}
 #codeList.unnest::after{content:'código principal';display:block;margin:6px 4px;padding:7px;border:1.5px dashed #7a2e8e;border-radius:10px;color:#7a2e8e;font-size:13px;text-align:center}
 section.into #codeList.unnest::after{background:#efe3f3}
 .col header.into,.col h4.into{background:#efe3f3;border-radius:8px;box-shadow:inset 0 0 0 1.5px #7a2e8e}

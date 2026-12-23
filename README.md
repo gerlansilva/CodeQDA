@@ -23,6 +23,7 @@
 - [Atalhos](#atalhos)
 - [O que ainda não faz](#o-que-ainda-não-faz)
 - [Para desenvolver](#para-desenvolver)
+- [Licença](#licença)
 
 ## Para que serve
 
@@ -34,6 +35,7 @@ O CodeQDA acompanha o caminho de uma análise: ler o material, marcar o que cham
 | **Trecho** | Uma passagem de texto ou uma área da página que você marcou |
 | **Código** | O nome que você dá a uma ideia e aplica a trechos |
 | **Subcódigo** | Um código que é caso ou aspecto de outro |
+| **Grupo** | Um conjunto de códigos para filtrar, sem hierarquia |
 | **Memo** | Seu texto: dúvida, interpretação ou decisão de análise |
 | **Relação** | Uma afirmação sua sobre dois itens: *favorece*, *contradiz*, *dificulta*… |
 | **Mapa** | O desenho dos itens que você escolheu e das ligações entre eles |
@@ -96,6 +98,7 @@ A tela **Códigos** mostra cada código principal numa coluna, com seus trechos,
 | Transformar em subcódigo | Arraste um código para cima de outro |
 | Voltar a ser principal | Arraste o subcódigo até o quadro **código principal**, no fim da lista |
 | Criar uma categoria | Menu do projeto (logo) › **Agrupar em categoria…** |
+| Reunir códigos sem hierarquia | Botão direito no código › **Grupos…**; depois, arraste outros códigos até o grupo. Um código pode estar em vários grupos |
 | Juntar dois códigos | Botão direito no código › **Juntar com…** |
 | Trocar a cor | Clique na bolinha colorida |
 
@@ -169,7 +172,9 @@ Os instaladores são gerados pelo GitHub Actions (`.github/workflows/build.yml`)
 
 ## Licença
 
-Ainda não definida.
+[PolyForm Noncommercial 1.0.0](LICENSE.md). Você pode usar, estudar, modificar e compartilhar o CodeQDA para fins **não comerciais**, incluindo pesquisa e ensino. O uso comercial, inclusive a venda, não é permitido. O código é disponível, mas esta não é uma licença de software livre no sentido da *Open Source Initiative*.
+
+Os componentes de terceiros mantêm as próprias licenças.
 
 ## Componentes de terceiros
 

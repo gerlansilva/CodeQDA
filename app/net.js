@@ -440,6 +440,7 @@ function bringMenu(x, y) {
   const options = [
     ...(codes.length ? [{ label: 'Todos os códigos', value: codes }] : []),
     ...(quotes.length ? [{ label: 'Todos os códigos e trechos', value: [...codes, ...quotes] }] : []),
+    ...P.groups.map(g => ({ label: 'Grupo: ' + g.name, value: g.codes.map(id => ({ type: 'code', id })) })),
     ...P.codes.map(c => ({ label: codePath(c), value: [{ type: 'code', id: c.id }] })),
     ...[...P.quotes].sort(orderQ).map(q => ({ label: `${qid(q)}  ${short(q.text, 50)}`, value: [{ type: 'quote', id: q.id }] })),
     ...P.memos.map(m => ({ label: 'Nota: ' + memoName(m), value: [{ type: 'memo', id: m.id }] })),
