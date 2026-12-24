@@ -31,7 +31,7 @@ function neighbours(type, id) {
 }
 function edges(n) {
   const out = [], inN = id => n.items.some(i => i.id === id);
-  for (const l of P.links) if (inN(l.quote) && inN(l.code)) out.push({ kind: 'cod', a: l.code, b: l.quote });
+  for (const l of P.links) if (inN(l.quote) && inN(l.code)) out.push({ kind: 'cod', a: l.code, b: l.quote, label: codingName(l.code, l.quote) });
   for (const c of P.codes) if (c.parent && inN(c.id) && inN(c.parent)) out.push({ kind: 'sub', a: c.id, b: c.parent });
   for (const r of P.relations) if (inN(r.from) && inN(r.to)) out.push({ kind: 'rel', a: r.from, b: r.to, id: r.id, label: r.type, note: r.note });
   for (const m of P.memos) if (m.target && inN(m.id) && inN(m.target.id)) out.push({ kind: 'memo', a: m.id, b: m.target.id });
@@ -288,6 +288,28 @@ function drawNet(root, n, opt = {}) {
     const g = el('g', { class: 'edge', 'data-a': cid, 'data-b': list[0].id, 'data-kind': 'cod' }, lines), from = p.y + sizes.get(cid).h / 2, mid = (x0 + x1) / 2;
     el('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 24, fill: col, 'fill-opacity': .07 }, g);
     if (!n.off?.includes('cod')) el('path', { d: `M${p.x} ${from} C${p.x} ${(from + y0) / 2} ${mid} ${(from + y0) / 2} ${mid} ${y0}`, fill: 'none', stroke: col, 'stroke-width': 1.8, 'stroke-opacity': .65 }, g);
+    if (!n.off?.includes('cod')) {
+      const hit = el('path', { d: `M${p.x} ${from} C${p.x} ${(from + y0) / 2} ${mid} ${(from + y0) / 2} ${mid} ${y0}`, fill: 'none', stroke: 'transparent', 'stroke-width': 16, class: 'hit' }, g);
+      const menu = ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        const one = i => edgeMenu(ev.clientX, ev.clientY, { kind: 'cod', a: cid, b: i.id, label: codingName(cid, i.id) });
+        if (list.length === 1) return one(list[0]);
+        openMenu(ev.clientX, ev.clientY, list.map(i => [`Relação com ${qid(quote(i.id))}…`, (x, y) => codingPicker(x, y, cid, i.id)]));
+      };
+      hit.onclick = menu; hit.oncontextmenu = menu;
+      // o nome da ligação fica no alto do trecho, já que o bloco tem uma linha só
+      for (const i of list) {
+        const name = codingName(cid, i.id);
+        if (!name) continue;
+        const w = widest([name], `600 12px ${FONT}`) + 16, y = i.y - sizes.get(i.id).h / 2;
+        const lg = el('g', { class: 'label' }, labels);
+        el('rect', { x: i.x - w / 2 - 4, y: y - 12, width: w + 8, height: 24, rx: 12, fill: '#fff', stroke: col }, lg);
+        el('text', { x: i.x, y: y + 4, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, 'font-family': FONT, fill: gray ? '#222' : '#5b6070' }, lg).textContent = name;
+        const own = ev => { ev.preventDefault(); ev.stopPropagation(); edgeMenu(ev.clientX, ev.clientY, { kind: 'cod', a: cid, b: i.id, label: name }); };
+        lg.onclick = own; lg.oncontextmenu = own;
+        placedLabels.push({ x: i.x, y, w });
+      }
+    }
   }
   for (const e of edges(n)) {
     if (n.off?.includes(e.kind)) continue;
@@ -456,7 +478,7 @@ function nodeMenu(x, y, type, id) {
   const out = ['Tirar do mapa (continua no projeto)', () => { n.items = n.items.filter(i => i.id !== id); commit(); }];
   const extra = {
     code: [['Ver trechos', () => showDrawer({ kind: 'code', id })], linked, link, ['Comentar', () => memoFor('code', id)], ['Cor', (x, y) => colorMenu(x, y, id)], ['Renomear', () => renameCode(id)], ['Novo subcódigo', () => newCode(id)], ['Juntar com…', (x, y) => picker(x, y, { placeholder: 'juntar em', options: codeOptions([id]), onPick: to => mergeCodes(id, to) })]],
-    quote: [['Abrir no documento', () => goTo(id)], ['Ver códigos', () => showDrawer({ kind: 'quote', id })], linked, link, ['Comentar', () => annotate(id)], ['Copiar com referência', () => copyText(cite(quote(id)))]],
+    quote: [['Abrir no documento', () => goTo(id)], ['Ver códigos', () => showDrawer({ kind: 'quote', id })], linked, link, ['Comentar', () => annotate(id)], ['Copiar com referência', () => copyText(cite(quote(id)))], ...(type === 'quote' ? codesOf(id).map(c => [`Relação com “${short(c.name, 26)}”…`, (x, y) => codingPicker(x, y, c.id, id)]) : [])],
     memo: [['Abrir nota', () => showDrawer({ kind: 'memo', id })], linked, link],
     doc: [['Abrir documento', () => { S.doc = id; S.mode = 'doc'; S.rendered = null; refresh(); }], linked],
   }[type];
@@ -464,7 +486,10 @@ function nodeMenu(x, y, type, id) {
 }
 function connect(a, b, x, y) {
   if (a.type !== 'code' && b.type === 'code') [a, b] = [b, a];
-  if (a.type === 'code' && b.type === 'quote') { applyCode(b.id, a.id); commit(); return toast('Trecho codificado'); }
+  if (a.type === 'code' && b.type === 'quote') {
+    if (linkOf(b.id, a.id)) return codingPicker(x, y, a.id, b.id);
+    applyCode(b.id, a.id); commit(); return toast('Trecho codificado');
+  }
   if (b.type === 'memo') [a, b] = [b, a];
   if (a.type === 'memo' && b.type !== 'memo') { byId(P.memos, a.id).target = { type: b.type, id: b.id }; commit(); return; }
   if (a.type === 'code' && b.type === 'code') return relationPicker(x, y, type => { P.relations.push({ id: uid(), from: a.id, to: b.id, type }); commit(); });
@@ -474,13 +499,30 @@ function relationPicker(x, y, done) {
   const names = [...new Set([...SUGGESTED, ...P.relations.map(r => r.type)])];
   picker(x, y, { options: names.map(n => ({ label: n, value: n })), placeholder: 'nome da relação', onPick: done, onNew: done });
 }
+/** Nome da ligação entre um código e um trecho. "tensiona" é o mesmo que marcar como contraponto. */
+const CODING_NAMES = ['exemplifica', 'ilustra', 'tensiona'];
+function codingName(cid, qid_) { const l = linkOf(qid_, cid); return l?.contra ? 'tensiona' : l?.rel; }
+function codingPicker(x, y, cid, qid_) {
+  const names = [...new Set([...CODING_NAMES, ...P.links.map(l => l.rel).filter(Boolean)])];
+  const set = t => {
+    const l = linkOf(qid_, cid); t = t.trim();
+    if (!l || !t) return;
+    delete l.rel; delete l.contra;
+    if (fold(t) === 'tensiona') l.contra = true; else l.rel = t;
+    commit();
+  };
+  picker(x, y, { options: names.map(n => ({ label: n, value: n })), placeholder: 'nome da relação', onPick: set, onNew: set });
+}
 function edgeMenu(x, y, e) {
   if (e.kind === 'rel') {
     const r = byId(P.relations, e.id);
     return openMenu(x, y, [['Justificativa…', async () => { const t = await modal('Por que esta relação?', `<textarea>${esc(r.note || '')}</textarea>`, 'Guardar'); if (t !== null) { r.note = t.trim(); commit(); } }], ['Renomear relação', (x, y) => relationPicker(x, y, t => { r.type = t; commit(); })], ['Inverter', () => { [r.from, r.to] = [r.to, r.from]; commit(); }], ['Remover relação', () => { P.relations = P.relations.filter(o => o.id !== r.id); commit(); }, true]]);
   }
-  if (e.kind === 'cod') openMenu(x, y, [['Tirar este código do trecho', () => { P.links = P.links.filter(l => !(l.code === e.a && l.quote === e.b)); commit(); }, true]]);
-  if (e.kind === 'sub') openMenu(x, y, [['Deixar de ser subcódigo', () => { code(e.a).parent = null; commit(); }, true]]);
+  if (e.kind === 'cod') openMenu(x, y, [['Nomear relação…', (x, y) => codingPicker(x, y, e.a, e.b)],
+    ...(e.label ? [['Tirar o nome', () => { const l = linkOf(e.b, e.a); delete l.rel; delete l.contra; commit(); }]] : []),
+    '-', ['Tirar este código do trecho', () => { P.links = P.links.filter(l => !(l.code === e.a && l.quote === e.b)); commit(); }, true]]);
+  if (e.kind === 'sub') openMenu(x, y, [['Nomear relação…', (x, y) => relationPicker(x, y, type => { P.relations.push({ id: uid(), from: e.a, to: e.b, type }); commit(); })],
+    '-', ['Deixar de ser subcódigo', () => { code(e.a).parent = null; commit(); }, true]]);
   if (e.kind === 'co') showDrawerBoth(e.a, e.b);
   if (e.kind === 'memo') openMenu(x, y, [['Desligar nota', () => { byId(P.memos, e.a).target = null; commit(); }, true]]);
 }

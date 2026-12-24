@@ -34,6 +34,7 @@ async function renameCode(id) {
 function mergeCodes(from, into) {
   if (descendants(from).includes(into)) code(into).parent = code(from).parent;
   for (const l of P.links) if (l.code === from) l.code = into;
+  for (const l of P.links) if (l.code === into && l.rel) for (const m of P.links) if (m.quote === l.quote && m.code === into) m.rel ||= l.rel;
   for (const l of P.links) if (l.code === into && l.contra) for (const m of P.links) if (m.quote === l.quote && m.code === into) m.contra = l.contra;
   P.links = P.links.filter((l, i) => P.links.findIndex(m => m.quote === l.quote && m.code === l.code) === i);
   for (const c of P.codes) if (c.parent === from) c.parent = into;

@@ -111,6 +111,8 @@ A tela **Códigos** mostra cada código principal numa coluna, com seus trechos,
 
 Crie um mapa e escolha o que entra nele: códigos, trechos, documentos ou memos. As linhas de hierarquia, codificação e comentário aparecem sozinhas; as relações você nomeia.
 
+Clique em uma linha para dar nome a ela: entre códigos (*favorece*, *contradiz*…), entre código e subcódigo, ou entre código e trecho (*exemplifica*, *ilustra*, *tensiona*). A ligação *tensiona* é o contraponto.
+
 ![Mapa de códigos com subcódigos e relações](docs/img/mapa.png)
 
 - **Arrumar** organiza em círculo ou em colunas; depois você pode mover as caixas à mão.
