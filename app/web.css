@@ -1,0 +1,29 @@
+/* Só na versão online (html.web, posto por web.js) */
+html.web #home.empty header button{display:none}
+html.web #home.empty .body{display:flex;flex-direction:column}
+html.web #home .start{flex:1;display:flex;flex-wrap:wrap;gap:16px;align-items:center;align-content:center;justify-content:center}
+html.web #home .start button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:164px;height:132px;border:1px solid var(--line);border-radius:18px;background:#fff;font-weight:700;font-size:14px}
+html.web #home .start button:first-child{background:#7a2e8e;border-color:#7a2e8e;color:#fff}
+html.web #home .start svg{width:34px;height:34px}
+
+@media(max-width:700px){
+ html.web #bar{gap:4px;padding:0 8px}
+ html.web #acts{gap:0}
+ html.web #acts button{width:34px;height:34px}
+ html.web #acts button[data-t=redo]{display:none}
+ html.web #search{display:none}
+ html.web body.m-search #search{display:block;position:absolute;left:8px;right:8px;top:8px;width:auto;height:40px;z-index:24}
+ html.web #main{flex-direction:column;gap:0;padding:0}
+ html.web #rail{order:5;flex-direction:row;justify-content:space-around;width:100%;height:62px;padding:4px 0;gap:0;border-right:0;border-top:1px solid var(--line)}
+ html.web #rail button{width:auto;flex:1;font-size:10px}
+ html.web #rail button svg.i{height:28px;padding:3px 11px}
+ html.web #stage{flex:1;min-height:0;width:100%;margin:0!important}
+ html.web #palette{display:none}
+ html.web body.m-list #palette:not([hidden]){display:block;position:absolute;left:0;top:0;bottom:62px;width:min(300px,85vw)!important;z-index:22;overflow:auto;box-shadow:6px 0 18px #0003}
+ html.web #drawer{position:absolute;left:0;right:0;top:0;bottom:62px;width:auto!important;z-index:23;border:0}
+ html.web #docbar{overflow-x:auto}
+ html.web #selbar{overflow-x:auto;max-width:100%}
+ html.web #selbar button{min-width:44px;flex:none}
+ html.web #selbar button span{display:none}
+ html.web #viewer{padding:10px}
+}
