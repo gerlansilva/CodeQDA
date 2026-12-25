@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob: https://api.github.com ipc: http://ipc.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CodeQDA</title>
 <meta name="claude:search" content="CodeQDA é uma ferramenta de análise qualitativa interpretativa. Nela se importam PDF, DOCX e TXT, grifam-se trechos e criam-se códigos e memos. As telas Material, Códigos, Mapas e Caderno acompanham a análise, e o mapa pode ser exportado como figura para artigo.">
@@ -43,6 +45,7 @@
 <script src="lib/mammoth.browser.min.js"></script>
 <script src="fonts.js"></script>
 <script src="core.js"></script>
+<script src="security.js"></script>
 <script src="doc.js"></script>
 <script src="codes.js"></script>
 <script src="net.js"></script>
@@ -51,7 +54,8 @@
 <script src="manage.js"></script>
 <script src="commands.js"></script>
 <script src="home.js"></script>
+<script src="sync.js"></script>
 <script src="io.js"></script>
-<script>start();</script>
+<script src="boot.js"></script>
 </body>
 </html>

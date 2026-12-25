@@ -46,7 +46,7 @@ async function importProject(file) {
     const j = JSON.parse(await file.text());
     if (j.app !== 'CodeQDA') throw new Error('formato');
     if (j.format > 1) return toast('Esta cópia foi feita por uma versão mais nova do CodeQDA.', 8000);
-    const p = j.project;
+    const p = clean(j.project);
     if (await get('projects', p.id)) { p.id = uid(); p.name += ' (cópia)'; }
     const map = {};
     for (const d of p.docs) {
@@ -128,7 +128,7 @@ async function projectMenu(x, y) {
   ]);
 }
 function setProject(p) {
-  P = p; P.view ||= {}; P.groups ||= []; S.group = null;
+  P = clean(p); P.view ||= {}; P.groups ||= []; S.group = null;
   Object.assign(S, { doc: P.docs[0]?.id || null, net: null, mode: 'doc', drawer: null, rendered: null, flash: null, text: null, filter: '' });
   savedId = P.id; savedRev = P.rev;
   S.picked.clear(); undoStack = []; redoStack = []; lastSnap = snap();
