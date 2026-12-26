@@ -107,7 +107,7 @@ function box(it, o = curNet || {}) {
   }
   if (it.type === 'quote') {
     const q = quote(it.id);
-    if (o.hideText) { const t = `${qid(q)} · ${place(q)}`; return { w: widest([t], `12px ${FONT}`) + 26, h: 32, lines: [t] }; }
+    if (o.hideText) { const t = `${qid(q)} · ${place(q)}`, k = codesOf(q.id).length; return { w: widest([t], `12px ${FONT}`) + 26 + (k > 1 ? k * 11 + 4 : 0), h: 32, lines: [t] }; }
     if (q.area) { const r = Math.min(220 / q.area.w, 150 / q.area.h), iw = q.area.w * r, ih = q.area.h * r; return { w: 244, h: ih + 36, img: { w: iw, h: ih }, lines: [] }; }
     const l = wrap(q.text, 216, `13px ${SERIF}`, 5); return { w: 248, h: l.length * 19 + 50, lines: l };
   }
@@ -123,6 +123,8 @@ function arrange(n) {
   const adj = new Map(n.items.map(i => [i.id, []]));
   es.forEach(e => { adj.get(e.a).push(e.b); adj.get(e.b).push(e.a); });
   if (n.form === 'tree') return columns(n, sizes, adj);
+  if (n.items.filter(i => i.type === 'quote').length > 12 && n.items.filter(i => i.type === 'code').length > 2) return clusters(n, sizes, adj, es);
+  for (const i of n.items) delete i.g;
   // radial: o foco no centro e cada passo num anel
   const center = n.items.find(i => i.id === n.focus) || [...n.items].sort((a, b) => adj.get(b.id).length - adj.get(a.id).length)[0];
   const seen = new Set([center.id]), rings = [[center.id]], kids = new Map();
@@ -148,11 +150,9 @@ function arrange(n) {
   });
   separate(n.items, sizes, center.id);
 }
-/** Árvore: categorias lado a lado, subcódigos abaixo e, sob cada código, os seus trechos e notas. */
-function columns(n, sizes, adj) {
-  const S_ = id => sizes.get(id), codes = n.items.filter(i => i.type === 'code'), here = id => codes.some(i => i.id === id);
-  const placed = new Set(), GAP = 110;
-  const kidsOf = i => codes.filter(c => code(c.id).parent === i.id);
+/** Cada trecho e nota fica sob um código só; o bloco tem até três colunas. */
+function piles(n, sizes, adj) {
+  const S_ = id => sizes.get(id), codes = n.items.filter(i => i.type === 'code'), placed = new Set();
   const take = id => {
     const out = [];
     // trecho com vários códigos fica no que tem menos trechos, para nenhum parecer vazio
@@ -165,6 +165,21 @@ function columns(n, sizes, adj) {
     for (const m of n.items.filter(x => x.type === 'memo' && !placed.has(x.id) && adj.get(id).includes(x.id))) { out.push(m); placed.add(m.id); }
     return out;
   };
+  const cols = list => list.length > 9 ? 3 : list.length > 4 ? 2 : 1;
+  const wide = list => { const w = Math.max(0, ...list.map(m => S_(m.id).w)); return list.length ? cols(list) * w + (cols(list) - 1) * 14 : 0; };
+  const pile = (list, cx, top, owner) => {
+    if (!list.length) return top;
+    const k = cols(list), w = Math.max(...list.map(m => S_(m.id).w)), ys = Array(k).fill(top), left = cx - wide(list) / 2;
+    for (const m of list) { const c = ys.indexOf(Math.min(...ys)), s = S_(m.id); m.x = left + c * (w + 14) + w / 2; m.y = ys[c] + s.h / 2; m.g = owner; ys[c] += s.h + 14; }
+    return Math.max(...ys);
+  };
+  return { codes, placed, take, wide, pile };
+}
+/** Árvore: categorias lado a lado, subcódigos abaixo e, sob cada código, os seus trechos e notas. */
+function columns(n, sizes, adj) {
+  const S_ = id => sizes.get(id), { codes, placed, take, wide, pile } = piles(n, sizes, adj);
+  const here = id => codes.some(i => i.id === id), GAP = 110;
+  const kidsOf = i => codes.filter(c => code(c.id).parent === i.id);
   // mede de cima para baixo: cada código ocupa a largura do que está sob ele
   const plan = i => {
     placed.add(i.id);
@@ -173,15 +188,6 @@ function columns(n, sizes, adj) {
     const stack = kids.length ? [] : mine;
     const under = kids.length ? kids.reduce((a, k) => a + k.w, 0) + GAP * (kids.length - 1) : wide(stack);
     return { i, kids, stack, under, w: Math.max(S_(i.id).w, under) };
-  };
-  // os trechos de um código formam um bloco em até três colunas
-  const cols = list => list.length > 9 ? 3 : list.length > 4 ? 2 : 1;
-  const wide = list => { const w = Math.max(0, ...list.map(m => S_(m.id).w)); return list.length ? cols(list) * w + (cols(list) - 1) * 14 : 0; };
-  const pile = (list, cx, top, owner) => {
-    if (!list.length) return top;
-    const k = cols(list), w = Math.max(...list.map(m => S_(m.id).w)), ys = Array(k).fill(top), left = cx - wide(list) / 2;
-    for (const m of list) { const c = ys.indexOf(Math.min(...ys)), s = S_(m.id); m.x = left + c * (w + 14) + w / 2; m.y = ys[c] + s.h / 2; m.g = owner; ys[c] += s.h + 14; }
-    return Math.max(...ys);
   };
   let low = 0;
   const put = (t, left, top) => {
@@ -194,16 +200,68 @@ function columns(n, sizes, adj) {
   };
   for (const i of n.items) delete i.g;
   const roots = codes.filter(i => !code(i.id).parent || !here(code(i.id).parent)).map(plan);
-  let x = 0, top = 0;
-  for (const t of roots) {
-    if (x && x + t.w > 3600) { x = 0; top = low + 120; }
-    put(t, x, top); x += t.w + GAP * 1.5;
-  }
+  const lay = max => {
+    let x = 0, top = 0, width = 0; low = 0;
+    for (const t of roots) {
+      if (x && x + t.w > max) { x = 0; top = low + 120; }
+      put(t, x, top); width = Math.max(width, x + t.w); x += t.w + GAP * 1.5;
+    }
+    return Math.min(1.6 / width, 1 / (low || 1));
+  };
+  let best = 3600, score = 0;
+  for (const max of [1400, 1800, 2200, 2800, 3600, 4600]) { const k = lay(max); if (k > score * 1.02) { score = k; best = max; } }
+  lay(best);
   const rest = n.items.filter(i => !placed.has(i.id));
   const width = Math.max(0, ...roots.map(t => t.i.x + t.w / 2));
   const total = rest.reduce((a, i) => a + S_(i.id).w + 24, -24);
   let rx = Math.max(0, (width - total) / 2);
   for (const i of rest) { const s = S_(i.id); i.x = rx + s.w / 2; i.y = (roots.length ? low + 90 : 0) + s.h / 2; rx += s.w + 24; }
+}
+/** Mapa cheio em círculo: código em cima, trechos num bloco embaixo; o que se relaciona fica perto. */
+function clusters(n, sizes, adj, es) {
+  const { codes, placed, take, wide, pile } = piles(n, sizes, adj);
+  for (const i of n.items) delete i.g;
+  codes.forEach(i => placed.add(i.id));
+  const unit = (head, list) => {
+    const s = sizes.get(head.id), h = pile(list, 0, 0, head.id);
+    return { id: head.id, head, list, w: Math.max(s.w, wide(list)), h: s.h + (list.length ? 44 + h : 0), x: 0, y: 0 };
+  };
+  const units = codes.map(i => unit(i, take(i.id)));
+  for (const i of n.items.filter(i => !placed.has(i.id))) units.push(unit(i, []));
+  const owner = new Map(units.flatMap(u => [u.head, ...u.list].map(i => [i.id, u])));
+  // ligações entre conjuntos: subcódigo puxa mais que relação, e esta mais que trecho em comum
+  const pull = new Map();
+  for (const e of es) {
+    const a = owner.get(e.a), b = owner.get(e.b); if (!a || !b || a === b) continue;
+    const key = [a.id, b.id].sort().join();
+    pull.set(key, { a, b, k: Math.max(pull.get(key)?.k || 0, e.kind === 'sub' ? 1 : e.kind === 'rel' ? .6 : .25) });
+  }
+  // ponto de partida: famílias em volta de um círculo, sempre igual para o mesmo projeto
+  const root = u => { let c = u.head.type === 'code' && code(u.id); while (c && c.parent && owner.has(c.parent)) c = code(c.parent); return c ? c.id : u.id; };
+  const order = [...units].sort((a, b) => units.indexOf(owner.get(root(a))) - units.indexOf(owner.get(root(b))));
+  const ring = Math.sqrt(units.reduce((a, u) => a + (u.w + 90) * (u.h + 90), 0)) * .55;
+  order.forEach((u, i) => { const t = i / order.length * 2 * Math.PI; u.x = Math.cos(t) * ring * 1.5; u.y = Math.sin(t) * ring * .95; });
+  const apart = () => {
+    for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
+      const a = units[i], b = units[j];
+      const ox = (a.w + b.w) / 2 + 70 - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 + 60 - Math.abs(a.y - b.y);
+      if (ox <= 0 || oy <= 0) continue;
+      const axis = ox / 1.5 < oy ? 'x' : 'y', d = ((axis === 'x' ? ox : oy) + 1) / 2, dir = b[axis] >= a[axis] ? 1 : -1;
+      a[axis] -= dir * d; b[axis] += dir * d;
+    }
+  };
+  for (let step = 0; step < 260; step++) {
+    const heat = 1 - step / 260;
+    for (const { a, b, k } of pull.values()) { const f = .03 * k * heat, dx = (b.x - a.x) * f, dy = (b.y - a.y) * f; a.x += dx; a.y += dy; b.x -= dx; b.y -= dy; }
+    for (const u of units) { u.x *= 1 - .008 * heat; u.y *= 1 - .016 * heat; }
+    apart();
+  }
+  for (let i = 0; i < 80; i++) apart();
+  for (const u of units) {
+    const h = sizes.get(u.id).h, top = u.y - u.h / 2;
+    u.head.x = u.x; u.head.y = top + h / 2;
+    pile(u.list, u.x, top + h + 44, u.id);
+  }
 }
 /** Afasta caixas sobrepostas. */
 function separate(items, sizes, fixed) {
@@ -252,7 +310,8 @@ function route(a, b, A, B, others, skew) {
     if (!hits) break;
   }
   const { p, q, c, off } = best;
-  return { d: off ? `M${p.x} ${p.y}Q${c.x} ${c.y} ${q.x} ${q.y}` : `M${p.x} ${p.y}L${q.x} ${q.y}`, mx: .25 * p.x + .5 * c.x + .25 * q.x, my: .25 * p.y + .5 * c.y + .25 * q.y };
+  return { d: off ? `M${p.x} ${p.y}Q${c.x} ${c.y} ${q.x} ${q.y}` : `M${p.x} ${p.y}L${q.x} ${q.y}`, mx: .25 * p.x + .5 * c.x + .25 * q.x, my: .25 * p.y + .5 * c.y + .25 * q.y,
+    at: t => ({ x: (1 - t) ** 2 * p.x + 2 * (1 - t) * t * c.x + t * t * q.x, y: (1 - t) ** 2 * p.y + 2 * (1 - t) * t * c.y + t * t * q.y }) };
 }
 /* Cada origem de linha tem traço próprio, para continuar legível em preto e branco. */
 const EDGE = {
@@ -338,6 +397,9 @@ function drawNet(root, n, opt = {}) {
     if (e.label) {
       const text = e.label + (e.note && !opt.forExport ? ' *' : ''), w = widest([text], `600 12px ${FONT}`) + 16;
       let { mx, my } = r;
+      // o nome anda pela linha até achar um lugar sem caixa nem outro nome
+      const busy = (x, y) => placedLabels.some(l => Math.abs(l.x - x) < (l.w + w) / 2 + 6 && Math.abs(l.y - y) < 26) || n.items.some(i => Math.abs(i.x - x) < (sizes.get(i.id).w + w) / 2 && Math.abs(i.y - y) < sizes.get(i.id).h / 2 + 12);
+      if (r.at) { const free = [.5, .4, .6, .32, .68, .25, .75, .18, .82].map(r.at).find(p => !busy(p.x, p.y)); if (free) ({ x: mx, y: my } = free); }
       // rótulos não se sobrepõem uns aos outros
       while (placedLabels.some(l => Math.abs(l.x - mx) < (l.w + w) / 2 && Math.abs(l.y - my) < 24)) my += 25;
       placedLabels.push({ x: mx, y: my, w });
@@ -359,7 +421,11 @@ function drawNet(root, n, opt = {}) {
     } else if (it.type === 'quote') {
       const q = quote(it.id);
       el('rect', { x, y, width: s.w, height: s.h, rx: o.hideText ? 16 : 18, fill: '#fff', stroke: gray ? '#999' : '#dcdbe4', 'stroke-width': it.id === n.focus ? 2.5 : 1.3, class: 'frame' }, g);
-      if (o.hideText) textLines(g, s.lines, 0, 4, 16, { ...ink, 'text-anchor': 'middle', 'font-size': 12 });
+      if (o.hideText) {
+        const cs = codesOf(q.id), dots = cs.length > 1 ? cs.length * 11 + 4 : 0;
+        textLines(g, s.lines, -dots / 2, 4, 16, { ...ink, 'text-anchor': 'middle', 'font-size': 12 });
+        if (dots) cs.forEach((c, j) => el('title', {}, el('circle', { cx: x + s.w - 15 - (cs.length - 1 - j) * 11, cy: 0, r: 4, fill: gray ? '#555' : c.color }, g)).textContent = c.name);
+      }
       else {
         if (s.img) el('image', { x: -s.img.w / 2, y: y + 8, width: s.img.w, height: s.img.h, href: q.img, ...(gray ? { style: 'filter:grayscale(1)' } : {}) }, g);
         else textLines(g, s.lines, x + 16, y + 24, 19, { ...ink, 'font-family': SERIF, 'font-size': 13 });
@@ -432,6 +498,8 @@ function renderNet() {
   $('#legend').hidden = !n.items.length;
   renderLegend(n);
 }
+/** Arrastar um código leva junto o bloco de trechos dele. */
+function moveItem(it, dx, dy) { for (const i of net().items) if (i === it || i.g === it.id) { i.x += dx; i.y += dy; } }
 function doArrange(form) { const n = net(); n.form = form; n.manual = false; n.items.forEach(i => delete i.g); arrange(n); commit(); fit(); }
 function bounds(n) {
   curNet = n;
@@ -548,7 +616,7 @@ function bindNet() {
     if (!act.moved) return;
     const w = toWorld(e.clientX, e.clientY);
     if (act.kind === 'pan') { cam.x = e.clientX + act.dx; cam.y = e.clientY + act.dy; $('#world').setAttribute('transform', `translate(${cam.x} ${cam.y}) scale(${cam.k})`); }
-    if (act.kind === 'move') { net().manual = true; delete act.it.g; act.it.x = w.x + act.dx; act.it.y = w.y + act.dy; renderNet(); }
+    if (act.kind === 'move') { net().manual = true; delete act.it.g; moveItem(act.it, w.x + act.dx - act.it.x, w.y + act.dy - act.it.y); renderNet(); }
     if (act.kind === 'link') { act.line ||= el('line', { stroke: '#7a2e8e', 'stroke-width': 2, 'stroke-dasharray': '5 4', 'pointer-events': 'none' }, $('#world')); act.line.setAttribute('x1', act.from.x); act.line.setAttribute('y1', act.from.y); act.line.setAttribute('x2', w.x); act.line.setAttribute('y2', w.y); }
   };
   svg.onpointerup = e => {
@@ -585,7 +653,7 @@ function bindNet() {
     if (S.mode !== 'net' || !S.node || !net() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     const it = net().items.find(i => i.id === S.node); if (!it) return;
     const step = e.shiftKey ? 40 : 8, move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-    if (move) { e.preventDefault(); it.x += move[0]; it.y += move[1]; net().manual = true; commit(); }
+    if (move) { e.preventDefault(); moveItem(it, ...move); net().manual = true; commit(); }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); net().items = net().items.filter(i => i !== it); S.node = null; commit(); toast('Tirado do mapa. Continua no projeto.'); }
   });
   svg.ondragover = e => e.preventDefault();
