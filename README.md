@@ -40,6 +40,10 @@ O CodeQDA acompanha o caminho de uma análise: ler o material, marcar o que cham
 | **Relação** | Uma afirmação sua sobre dois itens: *favorece*, *contradiz*, *dificulta*… |
 | **Mapa** | O desenho dos itens que você escolheu e das ligações entre eles |
 
+## Manual
+
+O [manual ilustrado](docs/manual/README.md) explica cada tela e cada função, do primeiro projeto à figura para o artigo. Há também a [versão em PDF](docs/manual/CodeQDA-manual.pdf).
+
 ## Instalar
 
 Os instaladores ficam na página [**Releases**](https://github.com/gerlansilva/CodeQDA/releases).
