@@ -4,7 +4,7 @@
 
 <p align="center">Análise qualitativa interpretativa para pesquisadores das Ciências Humanas.<br>Mac e Windows · sem conta · sem inteligência artificial · os dados ficam no seu computador</p>
 
-<p align="center"><a href="https://github.com/gerlansilva/CodeQDA/releases"><b>Baixar</b></a> · <a href="docs/manual/README.md"><b>Manual</b></a> · <a href="docs/manual/CodeQDA-manual.pdf"><b>Manual em PDF</b></a></p>
+<p align="center"><a href="https://github.com/gerlansilva/CodeQDA/releases"><b>Baixar</b></a> · <a href="docs/manual/README.md"><b>Manual</b></a> · <a href="docs/manual/CodeQDA-manual.pdf"><b>Manual em PDF</b></a> · <a href="docs/manual/CodeQDA-manual.html"><b>Manual em HTML</b></a></p>
 
 ![Uma entrevista codificada: documento ao centro, códigos à esquerda e etiquetas na margem](docs/manual/img/tela.png)
 
