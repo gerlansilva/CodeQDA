@@ -9,7 +9,7 @@
 ## Continua valendo (cuidado seu)
 - O token fica guardado sem criptografia no navegador ou no programa. Use só em computador seu; dê validade ao token.
 - Sites em usuario.github.io dividem o mesmo armazenamento: outro site seu no mesmo endereço pode ler o token.
-  Publique o CodeQDA web em endereço próprio (por exemplo codeqda.pages.dev, enviando só a pasta app)
+  Publique o CodeQDA web em endereço próprio (por exemplo um endereço .pages.dev, enviando só a pasta app)
   ou use o programa instalado.
 - O histórico do Git guarda o que foi apagado. Excluir um projeto não o remove do histórico.
 - Entrevistas e dados de participantes: confira o TCLE e o comitê de ética antes de enviar ao GitHub.
