@@ -796,3 +796,9 @@ img.av{width:26px;height:26px;border-radius:50%;display:block;object-fit:cover}
 #cloudBtn.wait img.av{opacity:.6}
 #cloudBtn.err img.av{outline:2px solid #c0392b;outline-offset:1px}
 #home header button img.av{width:22px;height:22px}
+
+#docList .more{display:none}
+#docList .row .x{width:20px;height:20px;padding:0;border:0;background:transparent;border-radius:999px;flex:none;display:grid;place-items:center;opacity:0;color:var(--mut);cursor:pointer}
+#docList .row.on .x,#docList .row:hover .x,#docList .row .x:focus-visible{opacity:1}
+#docList .row .x:hover{background:var(--line)}
+#docList .row .x svg{width:12px;height:12px}

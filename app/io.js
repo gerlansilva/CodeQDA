@@ -129,7 +129,7 @@ async function projectMenu(x, y) {
 }
 function setProject(p) {
   P = clean(p); P.view ||= {}; P.groups ||= []; S.group = null;
-  Object.assign(S, { doc: P.docs[0]?.id || null, net: null, mode: 'doc', drawer: null, rendered: null, flash: null, text: null, filter: '' });
+  Object.assign(S, { doc: startDoc(), net: null, mode: 'doc', drawer: null, rendered: null, flash: null, text: null, filter: '' });
   savedId = P.id; savedRev = P.rev;
   S.picked.clear(); undoStack = []; redoStack = []; lastSnap = snap();
   try { localStorage.setItem('codeqda.last', P.id); } catch (e) {}

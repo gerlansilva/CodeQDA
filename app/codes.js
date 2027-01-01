@@ -205,12 +205,36 @@ function row(html, onClick, onMenu) {
   li.oncontextmenu = e => { e.preventDefault(); onMenu(e.clientX, e.clientY); };
   return li;
 }
+/* abas: só os documentos que a pessoa abriu (a lista completa fica em Material) */
+const TABS_KEY = 'codeqda.tabs';
+const tabsLoad = () => { try { return JSON.parse(localStorage.getItem(TABS_KEY)) || {}; } catch (e) { return {}; } };
+const startDoc = () => { const sv = tabsLoad()[P.id]; return (doc(sv?.on) ? sv.on : sv?.open?.find(id => doc(id))) || P.docs[0]?.id || null; };   // reabre onde a pessoa parou
+function openTabs() {
+  if (S.openFor !== P.id) { S.openFor = P.id; S.open = tabsLoad()[P.id]?.open || []; }
+  S.open = S.open.filter(id => doc(id));
+  if (S.doc && doc(S.doc) && !S.open.includes(S.doc)) S.open.push(S.doc);
+  try { const all = tabsLoad(); all[P.id] = { open: S.open, on: S.doc }; localStorage.setItem(TABS_KEY, JSON.stringify(all)); } catch (e) {}
+  return S.open;
+}
+function closeTab(id) {
+  const i = S.open.indexOf(id); if (i < 0 || S.open.length < 2) return;
+  S.open.splice(i, 1);
+  if (S.doc === id) { S.doc = S.open[Math.min(i, S.open.length - 1)]; S.rendered = null; }
+  refresh();
+}
 function renderSide() {
   const dl = $('#docList'); dl.innerHTML = '';
-  for (const d of P.docs) {
+  for (const id of openTabs()) {
+    const d = doc(id);
     const li = row(`<span class="t" title="${esc(d.name)}">${esc(baseName(d.name))}</span><span class="c">${P.quotes.filter(q => q.doc === d.id).length || ''}</span>`,
       () => { if (S.doc !== d.id) { S.doc = d.id; S.rendered = null; } refresh(); }, (x, y) => docMenu(x, y, d.id));
     if (S.doc === d.id) li.classList.add('on');
+    if (S.open.length > 1) {
+      const x = document.createElement('button'); x.className = 'x'; x.title = 'Fechar'; x.setAttribute('aria-label', 'Fechar documento'); x.innerHTML = icon('x');
+      x.onclick = e => { e.stopPropagation(); closeTab(d.id); };
+      li.onauxclick = e => { if (e.button === 1) { e.preventDefault(); closeTab(d.id); } };
+      li.insertBefore(x, li.querySelector('.more'));
+    }
     drag(li, 'doc', d.id); dl.append(li);
   }
   const cl = $('#codeList'); cl.innerHTML = '';
