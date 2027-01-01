@@ -21,7 +21,7 @@
     // na abertura, quem já tem projeto volta direto para onde parou
     if (first) {
       first = false;
-      if ((await allProjects()).length) return restore();
+      if (!(cloudOn() && !cloudIn()) && (await allProjects()).length) return restore();
     }
     await _home();
   };

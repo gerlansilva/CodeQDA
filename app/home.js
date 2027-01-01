@@ -5,8 +5,15 @@ async function showHome() {
   closeMenu(); selOff(); document.activeElement?.blur?.();
   await saveChain;
   const h = $('#home'), list = (await allProjects()).sort((a, b) => b.updated - a.updated);
+  h.classList.toggle('gate', cloudOn() && !cloudIn());
+  if (h.classList.contains('gate')) {
+    h.innerHTML = `<div class="body"><div class="hero">${$('#logo > svg').outerHTML}</div><div class="gbtn"></div></div>`;
+    const g = h.querySelector('.gbtn'), retry = () => { g.innerHTML = `<button type="button" class="again">${icon('user')}<span>Entrar com Google</span></button>`; g.firstChild.onclick = () => { g.innerHTML = ''; go(); }; };
+    const go = () => cloudButton(g, () => showHome()).catch(() => { toast('Não consegui falar com o Google. Verifique a conexão.'); retry(); });
+    go(); h.hidden = false; return;
+  }
   h.innerHTML = `<aside><div class="mark">${$('#logo > svg').outerHTML}</div><nav><button class="on">${icon('open')}<span>Projetos</span></button></nav></aside>
-    <div class="body"><div class="hero">${$('#logo > svg').outerHTML}</div><header><h1>Projetos</h1>${list.length > 6 ? '<input type="search" placeholder="Buscar" aria-label="Buscar projeto">' : ''}${cloudOn() ? `<button data-cloud>${icon('user')}<span>${cloudIn() ? esc(CS.name.split(' ')[0]) : 'Entrar'}</span></button>` : ''}<button data-open>${icon('open')}<span>Abrir arquivo</span></button><button class="primary" data-new>${icon('plus')}<span>Novo projeto</span></button></header><ul></ul></div>`;
+    <div class="body"><div class="hero">${$('#logo > svg').outerHTML}</div><header><h1>Projetos</h1>${list.length > 6 ? '<input type="search" placeholder="Buscar" aria-label="Buscar projeto">' : ''}${cloudOn() ? `<button data-cloud>${cloudIn() ? avatar() : icon('user')}<span>${cloudIn() ? esc(CS.name.split(' ')[0]) : 'Entrar'}</span></button>` : ''}<button data-open>${icon('open')}<span>Abrir arquivo</span></button><button class="primary" data-new>${icon('plus')}<span>Novo projeto</span></button></header><ul></ul></div>`;
   h.classList.toggle('first', !list.length);
   const ul = h.querySelector('ul');
   const count = (n, ic, one, many) => `<span title="${n} ${n === 1 ? one : many}">${icon(ic)}${n}</span>`;
@@ -19,7 +26,8 @@ async function showHome() {
   const q = h.querySelector('input');
   if (q) q.oninput = () => [...ul.children].forEach((li, i) => li.hidden = !fold(list[i].name).includes(fold(q.value)));
   h.querySelector('[data-new]').onclick = createProject;
-  const cb = h.querySelector('[data-cloud]'); if (cb) cb.onclick = () => { const r = cb.getBoundingClientRect(); cloudIn() ? cloudMenu(r.left, r.bottom + 4) : cloudLogin(); };
+  const cb = h.querySelector('[data-cloud]'); if (cb) avatarFix(cb);
+  if (cb) cb.onclick = () => { const r = cb.getBoundingClientRect(); cloudIn() ? cloudMenu(r.left, r.bottom + 4) : cloudLogin(); };
   if (cloudIn()) cloudRows(ul, list);
   h.querySelector('[data-open]').onclick = () => $('#fileProj').click();
   h.hidden = false;

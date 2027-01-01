@@ -784,3 +784,15 @@ section.into #codeList.unnest::after{background:#efe3f3}
 #home.first header .cloud{order:4;gap:8px}
 #home.first header .cloud::after{content:'GitHub';font-size:14px;font-weight:400}
 #home.first header .cloud i{display:none}
+#home.gate{grid-template-columns:1fr}
+#home.gate aside{display:none}
+#home.gate .body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:0 16px}
+#home.gate .hero{display:block}
+#home.gate .hero svg{width:120px;height:auto;display:block}
+#home.gate .gbtn{padding:0;min-height:44px}
+#home.gate .again{height:42px;padding:0 20px;border-radius:999px;font-size:14px;font-weight:400;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+img.av{width:26px;height:26px;border-radius:50%;display:block;object-fit:cover}
+#cloudBtn.sync img.av{animation:cq-pulse 1s ease-in-out infinite}
+#cloudBtn.wait img.av{opacity:.6}
+#cloudBtn.err img.av{outline:2px solid #c0392b;outline-offset:1px}
+#home header button img.av{width:22px;height:22px}

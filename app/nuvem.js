@@ -10,7 +10,7 @@ const cloudIn = () => cloudOn() && !!CS;
 async function cloud(method, path, body) {
   const r = await fetch(CLOUD.api + '/api' + path, { method, headers: { ...(CS ? { Authorization: 'Bearer ' + CS.token } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && CS) { CS = null; lsSet(CK, null); cloudRefresh(); toast('A sessão terminou. Entre de novo.'); }
+  if (r.status === 401 && CS) { CS = null; lsSet(CK, null); cloudRefresh(); toast('A sessão terminou. Entre de novo.'); showHome(); }
   if (!r.ok) throw Object.assign(new Error(j.erro || 'nuvem'), { status: r.status, body: j });
   return j;
 }
@@ -19,33 +19,39 @@ function cloudRefresh() {
   const acts = $('#acts'); if (!acts || !cloudOn()) return;
   let b = $('#cloudBtn');
   if (!b) { b = document.createElement('button'); b.id = 'cloudBtn'; b.dataset.t = 'cloud'; b.onclick = () => { const r = b.getBoundingClientRect(); cloudIn() ? cloudMenu(r.right, r.bottom) : cloudLogin(); }; acts.prepend(b); }
-  b.innerHTML = icon('cloud');
+  b.innerHTML = cloudIn() ? avatar() : icon('user'); avatarFix(b);
   b.className = cloudIn() ? cloudStatus : '';
-  b.title = !cloudIn() ? 'Entrar para guardar na nuvem' : ({ sync: 'Guardando na nuvem…', wait: 'Vai guardar na nuvem em instantes', err: 'Não consegui guardar na nuvem. Tento de novo na próxima alteração.', ok: 'Guardado na nuvem' }[cloudStatus]);
+  b.title = !cloudIn() ? 'Entrar para guardar na nuvem' : CS.name + ' · ' + ({ sync: 'Guardando na nuvem…', wait: 'Vai guardar na nuvem em instantes', err: 'Não consegui guardar na nuvem. Tento de novo na próxima alteração.', ok: 'Guardado na nuvem' }[cloudStatus]);
   b.setAttribute('aria-label', b.title);
 }
 function cloudInit() { cloudRefresh(); if (cloudIn()) cloudPush(); }
 function cloudMenu(x, y) {
   openMenu(x, y, [[CS.name + ' · ' + CS.email, () => {}], '-', ['Guardar agora', () => cloudPush()], ['Sair', cloudLogout]]);
 }
-function cloudLogout() { CS = null; lsSet(CK, null); cloudRefresh(); toast('Você saiu. Os projetos continuam neste navegador.'); if (!$('#home').hidden) showHome(); }
+function cloudLogout() { CS = null; lsSet(CK, null); cloudRefresh(); toast('Você saiu. Os projetos continuam neste navegador.'); showHome(); }
 
 const loadGIS = () => window.google?.accounts?.id ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = res; s.onerror = rej; document.head.append(s); });
+const pictureOf = jwt => { try { const u = JSON.parse(decodeURIComponent(escape(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))).picture; return /^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(u) ? u : ''; } catch (e) { return ''; } };
+const avatar = () => CS?.picture ? `<img class="av" src="${esc(CS.picture)}" alt="" referrerpolicy="no-referrer">` : icon('user');
+function avatarFix(el) { const i = el.querySelector('img.av'); if (i) i.onerror = () => i.replaceWith(Object.assign(document.createElement('span'), { innerHTML: icon('user') }).firstChild); }
+async function cloudButton(el, done) {
+  await loadGIS();
+  google.accounts.id.initialize({ client_id: CLOUD.client, callback: async r => {
+    try {
+      const j = await cloud('POST', '/login', { credential: r.credential });
+      CS = { token: j.token, name: j.name, email: j.email, picture: pictureOf(r.credential) }; lsSet(CK, CS); cloudRefresh(); done(); cloudPush();
+    } catch (e) { toast('Não foi possível entrar.'); }
+  } });
+  google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' });
+}
 async function cloudLogin() {
-  try { await loadGIS(); } catch (e) { return toast('Não consegui falar com o Google. Verifique a conexão.'); }
   const back = document.createElement('div'); back.className = 'back';
   back.innerHTML = '<div class="modal" role="dialog" aria-label="Entrar"><h3>Entrar</h3><div class="gbtn"></div><div class="acts"><button data-no>Cancelar</button></div></div>';
   document.body.append(back);
   const close = () => back.remove();
   back.querySelector('[data-no]').onclick = close; back.onpointerdown = e => { if (e.target === back) close(); };
-  google.accounts.id.initialize({ client_id: CLOUD.client, callback: async r => {
-    try {
-      const j = await cloud('POST', '/login', { credential: r.credential });
-      CS = { token: j.token, name: j.name, email: j.email }; lsSet(CK, CS); close(); cloudRefresh(); toast('Você entrou');
-      if (!$('#home').hidden) showHome(); cloudPush();
-    } catch (e) { toast('Não foi possível entrar.'); }
-  } });
-  google.accounts.id.renderButton(back.querySelector('.gbtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' });
+  try { await cloudButton(back.querySelector('.gbtn'), () => { close(); toast('Você entrou'); if (!$('#home').hidden) showHome(); }); }
+  catch (e) { close(); toast('Não consegui falar com o Google. Verifique a conexão.'); }
 }
 
 /* guardar: os arquivos uma vez só, o projeto a cada alteração (com espera de 5 s) */
