@@ -65,7 +65,7 @@ async function cloudPush() {
   pushing = true; cloudState('sync'); clearTimeout(pushTimer);
   try {
     await saveChain;
-    const snap = JSON.parse(JSON.stringify(P)), sent = lsGet(CF, {}), mine = sent[snap.id] || (sent[snap.id] = []);
+    const snap = JSON.parse(JSON.stringify(P)); if (!Number.isFinite(snap.updated)) snap.updated = Date.now(); const sent = lsGet(CF, {}), mine = sent[snap.id] || (sent[snap.id] = []);
     for (const d of snap.docs) {
       if (mine.includes(d.id)) continue;
       const f = await get('files', d.id), text = await get('text', d.id);
@@ -103,11 +103,11 @@ async function cloudPull(id) {
 async function cloudRows(ul, local) {
   let list; try { list = await cloud('GET', '/p'); } catch (e) { return; }
   const ver = lsGet(CV, {}), day = t => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ de /g, ' ').replace('.', '');
-  const count = (n, ic, one, many) => `<span title="${n} ${n === 1 ? one : many}">${icon(ic)}${n}</span>`;
+  const count = (n, ic, one, many) => (n = Number(n) || 0, `<span title="${n} ${n === 1 ? one : many}">${icon(ic)}${n}</span>`);
   for (const c of list.sort((a, b) => b.updated - a.updated)) {
     const mine = local.find(p => p.id === c.id);
     if (mine && (ver[c.id] ?? 0) >= c.updated) continue;        // já tenho a versão mais nova
-    const li = row(`<span class="ic">${icon('cloud')}</span><span class="t" title="${esc(c.name)}">${esc(c.name)}</span><span class="n">${count(c.docs, 'doc', 'documento', 'documentos')}${count(c.codes, 'tag', 'código', 'códigos')}${count(c.quotes, 'mark', 'trecho', 'trechos')}</span><time>${day(c.updated)}</time>`,
+    const li = row(`<span class="ic">${icon('cloud')}</span><span class="t" title="${esc(c.name)}">${esc(c.name)}</span><span class="n">${count(c.docs, 'doc', 'documento', 'documentos')}${count(c.codes, 'tag', 'código', 'códigos')}${count(c.quotes, 'mark', 'trecho', 'trechos')}</span><time>${day(Number(c.updated) || 0)}</time>`,
       () => cloudPull(c.id), (x, y) => cloudRowMenu(x, y, c.id));
     li.classList.add('cloudrow'); li.title = mine ? 'Versão mais nova na nuvem' : 'Só na nuvem'; ul.append(li); $('#home').classList.remove('first');
   }
