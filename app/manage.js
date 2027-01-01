@@ -162,6 +162,7 @@ function bindFind() {
 }
 
 /* ---------- Gerenciar: documentos, códigos, trechos e memos ---------- */
+const codeDepth = c => c.parent && code(c.parent) ? 1 + codeDepth(code(c.parent)) : 0;
 const MG = { tab: 'docs', sort: null, dir: 1, sel: new Set(), filter: '' };
 const uniq = a => [...new Set(a)];
 const chips = cs => cs.map(c => `<span class="chip"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</span>`).join(' ');
@@ -170,7 +171,7 @@ const TABLES = {
     cols: [['Nome', d => baseName(d.name)], ['Citado como', d => refName(d) === baseName(d.name) ? '—' : refName(d)], ['Grupo', d => d.meta?.group || ''], ['Tipo', d => d.type.toUpperCase()], ['Trechos', d => P.quotes.filter(q => q.doc === d.id).length], ['Códigos', d => uniq(P.quotes.filter(q => q.doc === d.id).flatMap(q => codesOf(q.id))).length]],
     open: d => { S.doc = d.id; S.rendered = null; go('doc'); }, menu: (x, y, d) => docMenu(x, y, d.id) },
   codes: { label: 'Códigos', type: 'code', rows: () => [...P.codes].sort((a, b) => codePath(a).localeCompare(codePath(b), 'pt')),
-    cols: [['Código', c => codePath(c), c => `<button class="color" title="Trocar a cor"><span class="dot" style="background:${c.color}"></span></button>${esc(codePath(c))}`], ['Grupos', c => P.groups.filter(g => g.codes.includes(c.id)).map(g => g.name).join(', ')], ['Trechos', c => quotesOfCode(c.id).length], ['Documentos', c => uniq(quotesOfCode(c.id).map(q => q.doc)).length], ['Relações', c => P.relations.filter(r => r.from === c.id || r.to === c.id).length], ['Definição', c => c.def || '']],
+    cols: [['Código', c => codePath(c), c => `<span class="ind" style="padding-left:${codeDepth(c) * 20}px"><button class="color" title="Trocar a cor"><span class="dot" style="background:${c.color}"></span></button>${esc(c.name)}</span>`], ['Grupos', c => P.groups.filter(g => g.codes.includes(c.id)).map(g => g.name).join(', ')], ['Trechos', c => quotesOfCode(c.id).length], ['Documentos', c => uniq(quotesOfCode(c.id).map(q => q.doc)).length], ['Relações', c => P.relations.filter(r => r.from === c.id || r.to === c.id).length], ['Definição', c => c.def || '']],
     open: c => showDrawer({ kind: 'code', id: c.id }), menu: (x, y, c) => codeMenu(x, y, c.id) },
   quotes: { label: 'Trechos', type: 'quote', rows: () => [...P.quotes].sort(orderQ),
     cols: [['Nº', q => qid(q)], ['Trecho', q => (q.title ? q.title + ' — ' : '') + (q.area ? '[imagem] ' + q.text : q.text)], ['Códigos', q => codesOf(q.id).map(c => c.name).join(', '), q => chips(codesOf(q.id))], ['Documento', q => baseName(doc(q.doc).name)], ['Página', q => q.start.p + 1]],
@@ -247,6 +248,13 @@ function renderManage() {
     const list = picked.length ? rows.filter(r => MG.sel.has(r.id)) : rows;
     const cell = v => `"${String(v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
     saveFile(`${safeName(P.name)} - ${t.label.toLowerCase()}.csv`, '\ufeff' + [t.cols.map(c => c[0]), ...list.map(r => t.cols.map(c => c[1](r)))].map(l => l.map(cell).join(';')).join('\n'), 'text/csv');
+  }, 0);
+  act('copy', 'Copiar', () => {
+    const list = picked.length ? rows.filter(r => MG.sel.has(r.id)) : rows, td = 'style="border-bottom:1px solid #ccc;padding:4px 8px;text-align:left"';
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-9999px;top:0';
+    box.innerHTML = `<table style="border-collapse:collapse"><thead><tr>${t.cols.map(c => `<th style="border-top:2px solid #000;border-bottom:1.5px solid #000;padding:4px 8px;text-align:left;font-weight:normal">${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${list.map(r => `<tr>${t.cols.map((c, i) => `<td ${td}>${MG.tab === 'codes' && i === 0 ? '&nbsp;&nbsp;&nbsp;&nbsp;'.repeat(codeDepth(r)) + esc(r.name) : esc(c[1](r))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    document.body.append(box); const sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(box); sel.removeAllRanges(); sel.addRange(rg);
+    const ok = document.execCommand('copy'); sel.removeAllRanges(); box.remove(); toast(ok ? 'Tabela copiada, é só colar no Word' : 'Não consegui copiar');
   }, 0);
   act('trash', 'Excluir', () => removeMany(t.type, picked));
   const wrap = m.querySelector('.mgtable'), top = wrap.scrollTop;

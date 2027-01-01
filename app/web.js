@@ -24,18 +24,6 @@
       if ((await allProjects()).length) return restore();
     }
     await _home();
-    const home = $('#home'), empty = !home.querySelector('ul li');
-    home.classList.toggle('empty', empty);
-    if (!empty) return;
-    const box = document.createElement('div'); box.className = 'start';
-    const add = (ic, label, fn) => {
-      const b = document.createElement('button'); b.type = 'button'; b.innerHTML = ic + '<span>' + label + '</span>'; b.onclick = fn; box.append(b);
-    };
-    add(icon('plus'), 'Novo projeto', createProject);
-    add(icon('open'), 'Abrir arquivo', () => $('#fileProj').click());
-    const cloud = home.querySelector('header .cloud');
-    if (cloud) add(cloud.querySelector('svg').outerHTML, 'GitHub', () => cloud.click());
-    home.querySelector('.body').append(box);
   };
 
   async function restore() {

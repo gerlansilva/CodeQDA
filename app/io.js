@@ -292,6 +292,7 @@ async function start() {
   setProject(p || newProject('Meu projeto'));
   await showHome();
   if (!dbh) warnStorage();
+  if (typeof cloudInit === 'function') cloudInit();
   window.__ready = true;
 }
 // no programa, o menu do navegador (recarregar, inspecionar) não aparece

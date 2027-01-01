@@ -1,10 +1,4 @@
 /* Só na versão online (html.web, posto por web.js) */
-html.web #home.empty header button{display:none}
-html.web #home.empty .body{display:flex;flex-direction:column}
-html.web #home .start{flex:1;display:flex;flex-wrap:wrap;gap:16px;align-items:center;align-content:center;justify-content:center}
-html.web #home .start button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:164px;height:132px;border:1px solid var(--line);border-radius:18px;background:#fff;font-weight:700;font-size:14px}
-html.web #home .start button:first-child{background:#7a2e8e;border-color:#7a2e8e;color:#fff}
-html.web #home .start svg{width:34px;height:34px}
 
 @media(max-width:700px){
  html.web #bar{gap:4px;padding:0 8px}
