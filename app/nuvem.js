@@ -40,7 +40,7 @@ async function cloudButton(el, done) {
     try {
       const j = await cloud('POST', '/login', { credential: r.credential });
       CS = { token: j.token, name: j.name, email: j.email, picture: pictureOf(r.credential) }; lsSet(CK, CS); cloudRefresh(); done(); cloudPush();
-    } catch (e) { toast('Não foi possível entrar.'); }
+    } catch (e) { toast(e.status === 403 ? 'Esta conta não tem acesso.' : 'Não foi possível entrar.'); }
   } });
   google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' });
 }

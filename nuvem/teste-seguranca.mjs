@@ -131,4 +131,13 @@ let l429 = 0; const bad = JSON.stringify({ credential: 'x' });
 for (let i = 0; i < 40; i++) if ((await worker.fetch(new Request('https://w.dev/api/login', { method: 'POST', headers: { Origin: O, 'CF-Connecting-IP': '9.9.9.9' }, body: bad }), env)).status === 429) l429++;
 t('tentativas de login em excesso levam 429 (' + l429 + ')', l429 >= 9);
 
+console.log('— lista de e-mails permitidos —');
+const envL = { ...env, ALLOWED: ' Ana@X.com , outra@x.com ' };
+const callL = (m, path, body, token) => worker.fetch(new Request('https://w.dev' + path, { method: m, headers: { Origin: O, 'CF-Connecting-IP': '2.2.2.' + (++ip), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }), envL);
+t('e-mail da lista entra (sem distinguir maiúsculas)', (await callL('POST', '/api/login', { credential: await google({ sub: 'ana' }) })).status === 200);
+t('e-mail fora da lista é recusado', (await callL('POST', '/api/login', { credential: await google({ sub: 'beto' }) })).status === 403);
+t('e-mail parecido é recusado', (await callL('POST', '/api/login', { credential: await google({ sub: 'ana2' }) })).status === 403);
+t('e-mail da lista mas não verificado é recusado', [400, 403].includes((await callL('POST', '/api/login', { credential: await google({ sub: 'ana', verified: false }) })).status));
+t('sessão antiga de quem saiu da lista deixa de valer', (await callL('GET', '/api/p', undefined, B.token)).status === 401);
+t('sessão de quem está na lista continua valendo', (await callL('GET', '/api/p', undefined, A.token)).status === 200);
 console.log(falhas ? falhas + ' falha(s)' : 'tudo certo'); process.exit(falhas ? 1 : 0);

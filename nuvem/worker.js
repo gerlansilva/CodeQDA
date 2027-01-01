@@ -1,5 +1,5 @@
 /* CodeQDA na nuvem: entra com a conta Google e guarda os projetos de cada pessoa.
-   Cloudflare Worker + KV (DATA). Segredos: SESSION_SECRET. Variáveis: GOOGLE_CLIENT_ID, ORIGINS (separadas por vírgula).
+   Cloudflare Worker + KV (DATA). Segredos: SESSION_SECRET. Variáveis: GOOGLE_CLIENT_ID, ORIGINS (separadas por vírgula), ALLOWED (e-mails com acesso, separados por vírgula; vazio = qualquer conta Google).
    Opcional: binding RL (Rate Limiting). */
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64u = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -8,6 +8,7 @@ const MAX = 24 * 1024 * 1024, SESSION_DAYS = 14, ID = /^[\w-]{1,64}$/;
 const LIM = { projects: 100, docs: 3000, codes: 20000, quotes: 200000, name: 300, bytes: 400 * 1024 * 1024, files: 3000, login: 1024 * 10 };
 const HEAD = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
 let certs = null, certsAt = 0;
+const allowed = env => (env.ALLOWED || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);   // vazio = qualquer conta Google
 
 async function getCerts(force) {
   if (!certs || force || Date.now() - certsAt > 3600e3) {
@@ -30,7 +31,7 @@ export async function verifyGoogle(credential, clientId) {
   const c = JSON.parse(dec.decode(unb64u(p)));
   if (!['accounts.google.com', 'https://accounts.google.com'].includes(c.iss) || c.aud !== clientId || !(c.exp * 1000 > Date.now())
     || typeof c.sub !== 'string' || !c.sub || c.sub.length > 64 || typeof c.email !== 'string' || c.email_verified === false) throw new Error('dados');
-  return { sub: c.sub, name: String(c.name || c.email).slice(0, 120), email: c.email.slice(0, 200) };
+  return { sub: c.sub, name: String(c.name || c.email).slice(0, 120), email: c.email.slice(0, 200), verified: c.email_verified === true };
 }
 const hkey = (secret, use) => crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, use);
 async function issue(env, u) {
@@ -43,6 +44,8 @@ async function whoIs(req, env) {
     if (!body || !sig || extra !== undefined || !env.SESSION_SECRET) return null;
     if (!await crypto.subtle.verify('HMAC', await hkey(env.SESSION_SECRET, ['verify']), unb64u(sig), enc.encode(body))) return null;   // comparação em tempo constante
     const u = JSON.parse(dec.decode(unb64u(body)));
+    const lista = allowed(env);
+    if (lista.length && !lista.includes(String(u.email).toLowerCase())) return null;   // tirar alguém da lista derruba a sessão dela
     return u.exp > Date.now() && typeof u.sub === 'string' && u.sub ? u : null;
   } catch (e) { return null; }
 }
@@ -88,7 +91,8 @@ export default {
         if (req.method !== 'POST' || path.length !== 2) return out({ erro: 'método' }, 405);
         if (limited('ip:' + (req.headers.get('CF-Connecting-IP') || '?'), 30, 600e3)) return out({ erro: 'muitos pedidos' }, 429);
         if (len > LIM.login) return out({ erro: 'grande' }, 413);
-        const { credential } = await req.json(), u = await verifyGoogle(credential, env.GOOGLE_CLIENT_ID);
+        const { credential } = await req.json(), g = await verifyGoogle(credential, env.GOOGLE_CLIENT_ID), { verified, ...u } = g, lista = allowed(env);
+        if (lista.length && !(verified && lista.includes(u.email.toLowerCase()))) return out({ erro: 'acesso' }, 403);
         return out({ token: await issue(env, u), name: u.name, email: u.email });
       }
       const u = await whoIs(req, env); if (!u) return out({ erro: 'entrar' }, 401);

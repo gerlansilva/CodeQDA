@@ -9,7 +9,7 @@ Cada pessoa entra com a conta Google e os projetos ficam guardados na conta dela
 
 ## Para ligar
 1. No Google Cloud Console, crie um ID de cliente OAuth do tipo "Aplicativo da Web" e coloque o endereço do seu site em "Origens JavaScript autorizadas".
-2. No Cloudflare, crie um KV chamado `codeqda-nuvem` e publique `worker.js` com: binding `DATA` (o KV), variáveis `GOOGLE_CLIENT_ID` e `ORIGINS` (o endereço do seu site) e o segredo `SESSION_SECRET` (texto aleatório longo).
+2. No Cloudflare, crie um KV chamado `codeqda-nuvem` e publique `worker.js` com: binding `DATA` (o KV), variáveis `GOOGLE_CLIENT_ID`, `ORIGINS` e `ALLOWED` (e-mails com acesso, separados por vírgula; vazio libera qualquer conta Google) (o endereço do seu site) e o segredo `SESSION_SECRET` (texto aleatório longo).
 3. Preencha `app/nuvem-config.js` com o endereço do Worker e o ID de cliente e publique o app.
 
 ## Limites do plano gratuito do KV
