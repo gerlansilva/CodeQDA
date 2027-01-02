@@ -158,6 +158,7 @@ function renderBar() {
   const empty = !P.docs.length && !P.codes.length && !P.memos.length && !P.nets.length;
   for (const m of ['manage', 'board', 'net']) $(`#rail [data-t=${m}]`).disabled = empty;
   $('#docbar').hidden = !P.docs.length;
+  $('#viewtools').hidden = !doc(S.doc);
   const z = $('#zoom'); z.hidden = !doc(S.doc);
   $('#findBtn').hidden = !doc(S.doc); if (!doc(S.doc)) $('#findbar').hidden = true;
 }
