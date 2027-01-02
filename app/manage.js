@@ -319,7 +319,7 @@ function renderMatrix(wrap) {
   const max = Math.max(1, ...codes.flatMap(c => matrixCols().map(d => inCell(c.id, d.id).length)));
   for (const c of codes) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td><span class="dot" style="background:${c.color}"></span> ${esc(codePath(c))}</td>` + matrixCols().map(d => { const n = inCell(c.id, d.id).length; return `<td><button data-d="${esc(d.id)}" ${n ? `style="background:rgba(27,58,94,${(.1 + .3 * n / max).toFixed(2)})"` : 'disabled'}>${n || '·'}</button></td>`; }).join('') + `<td><b>${quotesOfCode(c.id).length}</b></td>`;
+    tr.innerHTML = `<td><span class="dot" style="background:${c.color}"></span> ${esc(codePath(c))}</td>` + matrixCols().map(d => { const n = inCell(c.id, d.id).length; return `<td><button data-d="${esc(d.id)}" ${n ? `style="color:rgba(90,30,110,${(.55 + .45 * n / max).toFixed(2)})"` : 'disabled'}>${n || '·'}</button></td>`; }).join('') + `<td class="tot">${quotesOfCode(c.id).length}</td>`;
     tr.querySelectorAll('[data-d]').forEach(b => b.onclick = () => showDrawer({ kind: 'cell', id: c.id, doc: b.dataset.d }));
     tr.oncontextmenu = e => { e.preventDefault(); codeMenu(e.clientX, e.clientY, c.id); };
     wrap.querySelector('tbody').append(tr);

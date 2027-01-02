@@ -813,3 +813,10 @@ img.av{width:26px;height:26px;border-radius:50%;display:block;object-fit:cover}
 #viewtools #zoom{gap:0;padding-left:4px;margin-left:4px;border-left:1px solid var(--line)}
 #viewtools #zoom button{width:28px;height:28px;border-radius:999px;font-size:17px;line-height:1}
 #viewtools #zoom span{min-width:38px;text-align:center}
+
+/* matriz: só o número, sem quadrados cinza */
+.mgtable .matrix td button{min-width:40px;height:28px;padding:0 8px;background:transparent;border:0;border-radius:999px;font-size:13px;font-weight:400}
+.mgtable .matrix td button:disabled{color:#c9c4cc;opacity:1}
+.mgtable .matrix td button:not(:disabled):hover{background:var(--soft)}
+.mgtable .matrix td.tot{color:var(--mut)}
+.mgtable .matrix th{font-weight:400}
