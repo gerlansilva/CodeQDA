@@ -820,3 +820,5 @@ img.av{width:26px;height:26px;border-radius:50%;display:block;object-fit:cover}
 .mgtable .matrix td button:not(:disabled):hover{background:var(--soft)}
 .mgtable .matrix td.tot{color:var(--mut)}
 .mgtable .matrix th{font-weight:400}
+
+.find.cur{box-shadow:none;background:#7a2e8e55}
